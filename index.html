@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SIAKAD v18 - ARDIANSYAH PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; color: #1e293b; }
+        .active-nav { background: #2563eb !important; color: white !important; box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.4); }
+        .sidebar { width: 280px; height: 100vh; position: sticky; top: 0; background: white; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; }
+        @media (max-width: 768px) { .sidebar { display: none; } .mobile-nav { display: flex !important; } .main-content { padding: 20px; padding-bottom: 100px; } }
+    </style>
+</head>
+<body class="flex flex-col lg:flex-row min-h-screen">
+
+    <div id="login-screen" class="fixed inset-0 z-[5000] bg-slate-950 flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-md rounded-[3rem] p-10 shadow-2xl">
+            <div class="text-center mb-10">
+                <div class="w-20 h-20 bg-blue-600 rounded-[2rem] flex items-center justify-center text-white text-3xl mx-auto mb-4 shadow-xl"><i class="fas fa-user-graduate"></i></div>
+                <h1 class="text-2xl font-black italic uppercase tracking-tighter">SIAKAD <span class="text-blue-600">v18</span></h1>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Portal Akademik Ardiansyah</p>
+            </div>
+            <div class="flex gap-2 mb-6 bg-slate-100 p-1.5 rounded-2xl">
+                <button onclick="setRole('guru')" id="role-guru" class="flex-1 py-3 rounded-xl font-black text-[10px] active-nav transition">GURU</button>
+                <button onclick="setRole('siswa')" id="role-siswa" class="flex-1 py-3 rounded-xl font-black text-[10px] text-slate-400 transition">SISWA</button>
+            </div>
+            <div class="space-y-4">
+                <input type="text" id="user-in" placeholder="Username / Nama Siswa" class="w-full px-6 py-4 rounded-2xl bg-slate-50 border font-bold text-sm outline-none focus:border-blue-600 border-2 border-transparent transition">
+                <input type="password" id="pass-in" placeholder="Password / Kelas" class="w-full px-6 py-4 rounded-2xl bg-slate-50 border font-bold text-sm outline-none focus:border-blue-600 border-2 border-transparent transition">
+                <button onclick="handleLogin()" class="w-full bg-blue-600 text-white font-black py-5 rounded-2xl shadow-lg uppercase text-[11px] tracking-widest">Masuk Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <aside id="sidebar" class="sidebar p-8 hidden">
+        <div class="flex items-center gap-4 mb-10">
+            <div id="side-pfp" class="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white overflow-hidden border-2 border-blue-50">
+                <i class="fas fa-university"></i>
+            </div>
+            <div>
+                <h2 id="side-name" class="font-black text-[11px] uppercase italic truncate w-32">ADMIN</h2>
+                <span class="text-[8px] font-bold text-green-500 uppercase italic">● Online</span>
+            </div>
+        </div>
+        <nav id="nav-list" class="space-y-2 flex-1"></nav>
+        <button onclick="doLogout()" class="w-full bg-red-50 text-red-500 py-4 rounded-2xl font-black text-[10px] uppercase flex items-center justify-center gap-2 hover:bg-red-500 hover:text-white transition">
+            <i class="fas fa-power-off"></i> Keluar Sistem
+        </button>
+    </aside>
+
+    <main id="main-area" class="main-content flex-1 hidden p-10">
+        <header class="flex justify-between items-start mb-8">
+            <div>
+                <h2 id="view-title" class="text-3xl font-black uppercase italic tracking-tighter">Dashboard</h2>
+                <p id="view-sub" class="text-[9px] font-bold text-blue-600 uppercase tracking-widest">Selamat Datang, Ardiansyah</p>
+            </div>
+            <div class="relative hidden lg:block">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
+                <input type="text" onkeyup="cariData(this.value)" placeholder="Cari Data..." class="pl-12 pr-6 py-3 bg-white border rounded-2xl text-[10px] font-black outline-none w-64 focus:border-blue-500">
+            </div>
+        </header>
+        <div id="render-box"></div>
+    </main>
+
+    <nav id="mobile-nav" class="mobile-nav fixed bottom-0 left-0 right-0 bg-white border-t p-4 hidden justify-around items-center z-[4000] rounded-t-[2rem] shadow-2xl">
+        <button onclick="render('Dashboard')" class="flex flex-col items-center gap-1 text-blue-600"><i class="fas fa-home text-lg"></i><span class="text-[8px] font-black uppercase">Home</span></button>
+        <button id="mob-data" onclick="render('Data Siswa')" class="flex flex-col items-center gap-1 text-slate-300"><i class="fas fa-users text-lg"></i><span class="text-[8px] font-black uppercase">Siswa</span></button>
+        <button id="mob-nilai" onclick="render('Input Nilai')" class="flex flex-col items-center gap-1 text-slate-300"><i class="fas fa-pen text-lg"></i><span class="text-[8px] font-black uppercase">Nilai</span></button>
+        <button onclick="doLogout()" class="flex flex-col items-center gap-1 text-red-400"><i class="fas fa-power-off text-lg"></i><span class="text-[8px] font-black uppercase">Logout</span></button>
+    </nav>
+
+    <script>
+        // ========================================================
+        // 1. INPUT DATA DI LAPTOP GURU
+        // 2. KE MENU PENGATURAN -> KLIK UPDATE LINK GITHUB
+        // 3. COPY KODE TERSEBUT, PASTE DI SINI (GANTI null)
+        // ========================================================
+        const dataPermanen = null; 
+
+        const defaultData = {
+            auth: { user: 'admin', pass: '123', name: 'Ardiansyah', foto: null },
+            school: "SMPN 6 KOPANG",
+            guru: [{ nama: "Ardiansyah, S.Kom", jabatan: "Admin Utama" }],
+            siswa: [
+                { nama: "Ardiansyah", kelas: "SI20230019", wali: "Ahmad, S.Pd", foto: null },
+                { nama: "Budi", kelas: "9A", wali: "Siti, M.Pd", foto: null }
+            ],
+            mapel: [{ nama: "Web Dev", guru: "Ardiansyah" }, { nama: "Matematika", guru: "Ibu Siti" }],
+            info: [{ tgl: "05/03/2026", isi: "Aplikasi SIAKAD v18 Berhasil di Hosting." }],
+            nilai: { "Ardiansyah": { "Web Dev": 90, "Matematika": 85 } }
+        };
+
+        let db = JSON.parse(localStorage.getItem('siakad_v18_db')) || dataPermanen || defaultData;
+        let role = 'guru', sesi = null, activeTab = 'Dashboard';
+
+        const save = () => localStorage.setItem('siakad_v18_db', JSON.stringify(db));
+
+        function setRole(r) {
+            role = r;
+            document.getElementById('role-guru').classList.toggle('active-nav', r==='guru');
+            document.getElementById('role-siswa').classList.toggle('active-nav', r==='siswa');
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('user-in').value.trim();
+            const p = document.getElementById('pass-in').value.trim();
+            if(role === 'guru') {
+                if(u === db.auth.user && p === db.auth.pass) { sesi = { ...db.auth, role: 'guru' }; launch(); }
+                else alert("Username/Password Guru Salah!");
+            } else {
+                const s = db.siswa.find(x => x.nama.toLowerCase() === u.toLowerCase() && x.kelas.toLowerCase() === p.toLowerCase());
+                if(s) { sesi = { ...s, role: 'siswa' }; launch(); }
+                else alert("Data Siswa Tidak Ditemukan!");
+            }
+        }
+
+        function launch() {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('sidebar').classList.remove('hidden');
+            document.getElementById('main-area').classList.remove('hidden');
+            if(window.innerWidth < 769) {
+                document.getElementById('mobile-nav').classList.remove('hidden');
+                if(sesi.role === 'siswa') {
+                    document.getElementById('mob-data').onclick = () => render('Mata Pelajaran');
+                    document.getElementById('mob-data').innerHTML = `<i class="fas fa-book text-lg"></i><span class="text-[8px] font-black uppercase">Mapel</span>`;
+                    document.getElementById('mob-nilai').onclick = () => render('Hasil Studi');
+                    document.getElementById('mob-nilai').innerHTML = `<i class="fas fa-graduation-cap text-lg"></i><span class="text-[8px] font-black uppercase">KHS</span>`;
+                }
+            }
+            updateUI();
+            render('Dashboard');
+        }
+
+        function updateUI() {
+            document.getElementById('side-name').innerText = (sesi.role==='guru' ? 'ADMINISTRATOR' : sesi.nama).toUpperCase();
+            if(sesi.foto) document.getElementById('side-pfp').innerHTML = `<img src="${sesi.foto}" class="w-full h-full object-cover">`;
+        }
+
+        function doLogout() { if(confirm("Keluar dari sistem?")) location.reload(); }
+
+        function render(tab) {
+            activeTab = tab;
+            const menu = sesi.role === 'guru' ? ['Dashboard', 'Data Guru', 'Data Siswa', 'Mata Pelajaran', 'Input Nilai', 'Pengumuman', 'Pengaturan'] : ['Dashboard', 'Mata Pelajaran', 'Pengumuman', 'Hasil Studi', 'Pengaturan'];
+            document.getElementById('nav-list').innerHTML = menu.map(m => `
+                <button onclick="render('${m}')" class="w-full flex items-center gap-4 px-6 py-4 rounded-2xl font-black text-[10px] uppercase transition-all ${activeTab===m?'active-nav':'text-slate-400 hover:bg-slate-50'}">
+                    ${m}
+                </button>
+            `).join('');
+
+            const box = document.getElementById('render-box');
+            if(tab === 'Dashboard') {
+                box.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white p-8 rounded-[2.5rem] border"><p class="text-[9px] font-black text-slate-400 uppercase">Siswa Terdata</p><h3 class="text-4xl font-black mt-2">${db.siswa.length}</h3></div>
+                        <div class="bg-blue-600 p-8 rounded-[2.5rem] text-white shadow-xl md:col-span-2 flex justify-between items-center">
+                            <div><p class="text-[9px] font-black opacity-60 uppercase">Institusi</p><h3 class="text-xl font-black mt-1 uppercase italic">${db.school}</h3></div>
+                            <i class="fas fa-university text-4xl opacity-20"></i>
+                        </div>
+                    </div>
+                `;
+            } else if(tab === 'Data Siswa') {
+                renderTable(box, 'siswa', ['Nama', 'Kelas', 'Wali']);
+            } else if(tab === 'Data Guru') {
+                renderTable(box, 'guru', ['Nama', 'Jabatan']);
+            } else if(tab === 'Mata Pelajaran') {
+                renderTable(box, 'mapel', ['Mata Pelajaran', 'Guru']);
+            } else if(tab === 'Input Nilai') {
+                renderNilaiAdmin(box);
+            } else if(tab === 'Hasil Studi') {
+                renderKHS(box);
+            } else if(tab === 'Pengumuman') {
+                renderInfo(box);
+            } else if(tab === 'Pengaturan') {
+                renderSet(box);
+            }
+        }
+
+        function renderTable(box, key, cols) {
+            box.innerHTML = `
+                <div class="bg-white p-8 rounded-[2.5rem] border shadow-sm">
+                    <div class="flex justify-between items-center mb-8"><h4 class="font-black text-[10px] text-slate-400 uppercase italic">${key}</h4>
+                    ${sesi.role==='guru' ? `<button onclick="addMaster('${key}')" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-black text-[10px] uppercase shadow-lg">+ Tambah</button>` : ''}</div>
+                    <div class="overflow-x-auto"><table class="w-full text-left table-data">
+                        <thead class="text-slate-400 text-[9px] uppercase border-b"><th class="pb-4">${cols[0]}</th><th class="pb-4">${cols[1]}</th>${cols[2]?`<th class="pb-4">${cols[2]}</th>`:''} ${sesi.role==='guru'?'<th class="text-right">Aksi</th>':''}</thead>
+                        <tbody>${db[key].map((item, i) => `<tr>
+                            <td class="py-4 font-black uppercase text-xs">${item.nama}</td>
+                            <td class="py-4 font-bold text-slate-400 uppercase text-xs">${item.kelas || item.jabatan || item.guru}</td>
+                            ${cols[2]?`<td class="py-4 font-bold text-slate-400 uppercase text-xs">${item.wali || ''}</td>`:''}
+                            ${sesi.role==='guru' ? `<td class="py-4 text-right"><button onclick="editMaster('${key}',${i})" class="text-blue-500 mr-4"><i class="fas fa-edit"></i></button><button onclick="delMaster('${key}',${i})" class="text-red-300"><i class="fas fa-trash"></i></button></td>` : ''}
+                        </tr>`).join('')}</tbody>
+                    </table></div>
+                </div>
+            `;
+        }
+
+        function renderNilaiAdmin(box) {
+            box.innerHTML = `
+                <div class="bg-white p-8 rounded-[2.5rem] border shadow-sm">
+                    <div class="flex justify-between items-center mb-8"><h4 class="font-black text-[10px] text-slate-400 uppercase italic">Input Nilai Siswa</h4></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${db.siswa.map(s => `
+                        <div class="p-6 bg-slate-50 rounded-3xl flex justify-between items-center">
+                            <div><p class="text-xs font-black uppercase">${s.nama}</p><p class="text-[8px] font-bold text-slate-400 uppercase">${s.kelas}</p></div>
+                            <button onclick="openNilai('${s.nama}')" class="bg-white border px-4 py-2 rounded-xl text-[9px] font-black uppercase hover:bg-blue-600 hover:text-white transition">Input Nilai</button>
+                        </div>
+                    `).join('')}</div>
+                </div>
+            `;
+        }
+
+        function openNilai(nama) {
+            const m = prompt("Nama Mata Pelajaran:", "Web Dev");
+            const v = prompt("Masukkan Nilai (0-100):");
+            if(m && v) {
+                if(!db.nilai[nama]) db.nilai[nama] = {};
+                db.nilai[nama][m] = parseInt(v);
+                save(); alert("Nilai Tersimpan!");
+            }
+        }
+
+        function renderKHS(box) {
+            const n = db.nilai[sesi.nama] || {};
+            box.innerHTML = `
+                <div id="khs-card" class="bg-white p-12 rounded-[3.5rem] shadow-2xl max-w-xl mx-auto border text-center">
+                    <h3 class="text-2xl font-black uppercase italic tracking-tighter">${db.school}</h3>
+                    <div class="mt-8 mb-10 bg-slate-50 p-6 rounded-3xl">
+                        <h4 class="text-xl font-black uppercase">${sesi.nama}</h4>
+                        <p class="text-[10px] font-bold text-blue-600 uppercase">KELAS: ${sesi.kelas}</p>
+                    </div>
+                    <table class="w-full text-left text-xs mb-8">
+                        <thead class="text-slate-400 uppercase text-[9px] border-b"><tr><th class="pb-4">Mapel</th><th class="pb-4 text-center">Nilai</th><th class="pb-4 text-right">Status</th></tr></thead>
+                        <tbody>${Object.entries(n).map(([m,v]) => `
+                            <tr>
+                                <td class="py-4 font-bold uppercase">${m}</td>
+                                <td class="py-4 font-black text-center">${v}</td>
+                                <td class="py-4 text-right font-black ${v>=75?'text-green-500':'text-red-500'} uppercase">${v>=75?'LULUS':'REMIDI'}</td>
+                            </tr>
+                        `).join('') || '<tr><td colspan="3" class="py-8 italic text-slate-300">Belum ada nilai.</td></tr>'}</tbody>
+                    </table>
+                    <button onclick="exportKHS()" class="w-full bg-blue-600 text-white py-5 rounded-3xl font-black uppercase text-[10px] shadow-lg shadow-blue-100">Cetak KHS (PDF)</button>
+                </div>
+            `;
+        }
+
+        function exportKHS() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(18); doc.text(db.school, 105, 20, null, null, "center");
+            doc.setFontSize(12); doc.text(`KARTU HASIL STUDI : ${sesi.nama.toUpperCase()}`, 20, 40);
+            doc.autoTable({ startY: 50, head: [['MAPEL', 'NILAI', 'STATUS']], body: Object.entries(db.nilai[sesi.nama] || {}).map(([m,v]) => [m.toUpperCase(), v, v>=75?'LULUS':'REMIDI']) });
+            doc.save(`KHS_${sesi.nama}.pdf`);
+        }
+
+        function renderSet(box) {
+            box.innerHTML = `
+                <div class="bg-white p-10 rounded-[3rem] border shadow-sm max-w-lg mx-auto text-center">
+                    <div class="w-24 h-24 rounded-[2rem] bg-slate-100 mx-auto mb-6 border overflow-hidden relative group cursor-pointer" onclick="document.getElementById('up-img').click()">
+                        ${sesi.foto ? `<img src="${sesi.foto}" class="w-full h-full object-cover">` : `<i class="fas fa-camera text-slate-300 text-2xl mt-8"></i>`}
+                        <input type="file" id="up-img" class="hidden" onchange="upFoto(this)">
+                    </div>
+                    <h3 class="font-black uppercase">${sesi.nama || sesi.name}</h3>
+                    <p class="text-[9px] font-bold text-slate-400 uppercase mb-8 italic">PENGATURAN PROFIL</p>
+                    <div class="space-y-3">
+                        ${sesi.role === 'guru' ? `<button onclick="copyDB()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-black uppercase text-[10px]">Update Link GitHub</button>` : ''}
+                        <button onclick="if(confirm('Reset Data?')) { localStorage.clear(); location.reload(); }" class="w-full bg-red-50 text-red-500 py-4 rounded-2xl font-black uppercase text-[10px]">Reset Seluruh Data</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function upFoto(inp) {
+            const f = inp.files[0]; const r = new FileReader();
+            r.onload = () => { sesi.foto = r.result; if(sesi.role==='siswa'){ let i = db.siswa.findIndex(s=>s.nama===sesi.nama); db.siswa[i].foto = r.result; } else { db.auth.foto = r.result; } save(); render('Pengaturan'); updateUI(); };
+            if(f) r.readAsDataURL(f);
+        }
+
+        function copyDB() {
+            const code = btoa(JSON.stringify(db));
+            const dummy = document.createElement("textarea");
+            document.body.appendChild(dummy); dummy.value = code; dummy.select();
+            document.execCommand("copy"); document.body.removeChild(dummy);
+            alert("KODE DATABASE DISALIN!\n\nPaste kode ini ke bagian 'dataPermanen' di file index.html Anda sebelum upload ke GitHub.");
+        }
+
+        function renderInfo(box) {
+            box.innerHTML = `
+                <div class="bg-white p-8 rounded-[2.5rem] border">
+                    <div class="flex justify-between items-center mb-6"><h4 class="font-black text-[10px] text-slate-400 uppercase italic">Pengumuman</h4>
+                    ${sesi.role==='guru'?'<button onclick="addInfo()" class="bg-blue-600 text-white px-4 py-2 rounded-xl font-black text-[9px] uppercase shadow-lg">+ Tambah</button>':''}</div>
+                    <div class="space-y-4">${db.info.slice().reverse().map((i, ix) => `<div class="p-6 bg-slate-50 rounded-3xl relative group"><p class="text-[9px] font-black text-blue-600 uppercase mb-1">${i.tgl}</p><p class="text-sm font-bold text-slate-700">${i.isi}</p>${sesi.role==='guru'?`<button onclick="db.info.splice(${db.info.length-1-ix},1);save();render('Pengumuman');" class="absolute top-6 right-6 text-red-300 opacity-0 group-hover:opacity-100 transition"><i class="fas fa-trash"></i></button>`:''}</div>`).join('')}</div>
+                </div>
+            `;
+        }
+
+        function addInfo() { const t = prompt("Ketik Pengumuman:"); if(t){ db.info.push({tgl: new Date().toLocaleDateString(), isi: t}); save(); render('Pengumuman'); } }
+        function addMaster(k) { const n = prompt("Nama:"); const m = prompt("Keterangan/Kelas/Guru:"); if(n&&m){ db[k].push({nama:n, kelas:m, jabatan:m, guru:m, wali: prompt("Wali (Opsional):")}); save(); render(activeTab); } }
+        function delMaster(k, i) { if(confirm("Hapus?")){ db[k].splice(i,1); save(); render(activeTab); } }
+        function cariData(q) { document.querySelectorAll('.table-data tbody tr').forEach(r => { r.style.display = r.innerText.toLowerCase().includes(q.toLowerCase()) ? '' : 'none'; }); }
+    </script>
+</body>
+</html>
